@@ -6,13 +6,13 @@
 namespace ports_const{
     //left drive: 
     //right drive: 
-    const unsigned int imu = 13;
+    const unsigned int imu = 19;
 
-    const unsigned int right_elevator = 20;
-    const unsigned int left_elevator = 18;
-    const unsigned int elevator_third = 19;
+    const unsigned int right_elevator = 6;
+    const unsigned int left_elevator = 5;
+    const unsigned int elevator_third = 4;
 
-    const unsigned int distance_sensor = 21;
+    const unsigned int distance_sensor = 20;
 };
 
 namespace drive_const{

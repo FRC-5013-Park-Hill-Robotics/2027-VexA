@@ -72,9 +72,8 @@ lemlib::ControllerSettings angular_controller(2, // proportional gain (kP)
 );
 //-7 18 19
 //9 -10 20  
-pros::MotorGroup left_mg({-14, -15, -16}, drive_const::gearset);    // Creates a motor group 
-pros::MotorGroup right_mg({11, 12, 17}, drive_const::gearset);  // + for forwards, - for reversed
-
+pros::MotorGroup left_mg({-13, -14, -15}, drive_const::gearset);    // Creates a motor group 
+pros::MotorGroup right_mg({16, 17, 18}, drive_const::gearset);  // + for forwards, - for reversed
 lemlib::Drivetrain drivetrain(&left_mg, // left motor group
                               &right_mg, // right motor group
                               11.5, // track width (in)
@@ -85,8 +84,8 @@ lemlib::Drivetrain drivetrain(&left_mg, // left motor group
 
 pros::Imu imu(ports_const::imu);
 
-pros::Rotation v_rotation_sensor(-7);
-pros::Rotation h_rotation_sensor(6);
+pros::Rotation v_rotation_sensor(-8);
+pros::Rotation h_rotation_sensor(9);
 
 lemlib::TrackingWheel vertical_tracking_wheel(&v_rotation_sensor, lemlib::Omniwheel::NEW_2, -0.3);
 lemlib::TrackingWheel horizontal_tracking_wheel(&h_rotation_sensor, lemlib::Omniwheel::NEW_2, 2.5);
@@ -142,7 +141,7 @@ enum matchType{
 // CHECK EVERY TIME 
 // ----- ----- -----
 type mType = Match;
-matchType mMatchType = Far2pin;
+matchType mMatchType = Far;
 
 void elevator_task_fn(void* param){
 	while(true){
@@ -478,10 +477,11 @@ void opcontrol() {
 		}
 
 		if(controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R1)){
-			pros::Motor toggle(19);
+			pros::Motor toggle(7);
 			if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
 				toggle.move(-127);
-			} else {
+			} 
+			else {
 				toggle.move(0);
 			}
 		}
