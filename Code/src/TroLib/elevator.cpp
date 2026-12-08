@@ -10,10 +10,12 @@ elevator::elevator(std::uint8_t left_port, std::uint8_t right_port, std::uint8_t
 , elevatorMotorThird(third_port, elevator_const::gearset, elevator_const::units)
 , mSlow(false)
 , mMode(manual)
+, mManualTargetSpeed(0)
 , mCurrentPosition(0)
 , mTargetPosition(0)
 , mCurrentSetpointIndex(0)
 , mPID(elevator_const::PIDF[0], elevator_const::PIDF[1], elevator_const::PIDF[2], elevator_const::PIDF[3])
+, mManualSlewRateLimiter(elevator_const::manual_slew_rate)
 {
     mRunning = 0;
     elevatorMotorLeft.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
@@ -49,9 +51,19 @@ void elevator::update()
             elevatorMotorThird.move_velocity(output * elevator_const::speed);
         }
     }
+    if(mMode == manual){
+        mManualSlewRateLimiter.addMeasurement(mManualTargetSpeed);
+        output = mManualSlewRateLimiter.getOutput();
+        elevatorMotorLeft.move_velocity(output * elevator_const::speed);
+        elevatorMotorRight.move_velocity(output * elevator_const::speed);
+        elevatorMotorThird.move_velocity(output * elevator_const::speed);
+    }
+    else{
+        mManualSlewRateLimiter.addMeasurement(0);
+    }
 }
 
-void elevator::run(int direction)
+void elevator::run(float power)
 {
     mMode = manual;
     this->mRunning = direction;
@@ -82,6 +94,7 @@ void elevator::run(int direction)
             elevatorMotorThird.move_velocity(-elevator_const::speed/2);
         }
     }
+    mManualTargetSpeed = std::clamp(power, -1.0f, 1.0f);
 }
 
 int elevator::getRunning()
