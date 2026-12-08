@@ -44,8 +44,8 @@ float interpolator(float interpolateTime)
 
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
-//conveyor mIntake(ports_const::intake);
-TroLib::elevator mElevator(ports_const::left_elevator, ports_const::right_elevator, ports_const::elevator_third);
+TroLib::conveyor mToggle(ports_const::toggle);
+TroLib::elevator mElevator(ports_const::left_elevator, ports_const::right_elevator, ports_const::third_elevator);
 TroLib::claw mClaw(ports_const::distance_sensor, 'A');
 
 lemlib::ControllerSettings lateral_controller(8, // proportional gain (kP)
@@ -72,9 +72,8 @@ lemlib::ControllerSettings angular_controller(2, // proportional gain (kP)
 );
 //-7 18 19
 //9 -10 20  
-pros::MotorGroup left_mg({-14, -15, -16}, drive_const::gearset);    // Creates a motor group 
-pros::MotorGroup right_mg({11, 12, 17}, drive_const::gearset);  // + for forwards, - for reversed
-
+pros::MotorGroup left_mg({-13, -14, -15}, drive_const::gearset);    // Creates a motor group 
+pros::MotorGroup right_mg({16, 17, 18}, drive_const::gearset);  // + for forwards, - for reversed
 lemlib::Drivetrain drivetrain(&left_mg, // left motor group
                               &right_mg, // right motor group
                               11.5, // track width (in)
@@ -85,8 +84,8 @@ lemlib::Drivetrain drivetrain(&left_mg, // left motor group
 
 pros::Imu imu(ports_const::imu);
 
-pros::Rotation v_rotation_sensor(-7);
-pros::Rotation h_rotation_sensor(6);
+pros::Rotation v_rotation_sensor(-8);
+pros::Rotation h_rotation_sensor(9);
 
 lemlib::TrackingWheel vertical_tracking_wheel(&v_rotation_sensor, lemlib::Omniwheel::NEW_2, -0.3);
 lemlib::TrackingWheel horizontal_tracking_wheel(&h_rotation_sensor, lemlib::Omniwheel::NEW_2, 2.5);
@@ -116,6 +115,7 @@ void initialize() {
 
 	chassis.calibrate();
 	chassis.setPose(0, 0, 0);
+
 }
 
 void disabled() {
@@ -127,7 +127,7 @@ void competition_initialize() {}
 
 enum type{
 	Match,
-	Skills,
+	Skills, 
 	Test
 };
 
@@ -141,8 +141,8 @@ enum matchType{
 // ----- ----- -----
 // CHECK EVERY TIME 
 // ----- ----- -----
-type mType = Match;
-matchType mMatchType = Far2pin;
+type mType = Skills;
+matchType mMatchType = Close;
 
 void elevator_task_fn(void* param){
 	while(true){
@@ -160,90 +160,140 @@ void claw_task_fn(void* param){
 
 
 void runSkill() {
-	// int n = 0;
-	// if(mMatchType == Far){
-	// 	n = -1;
-	// }
-	// if(mMatchType == Close){
-	// 	n = 1;
-	// }
-	// pros::Task elevator_task(elevator_task_fn, nullptr, "Elevator Task");
-	// pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
+	int n = 1; //CLOSE
 
-	// chassis.setPose(-2*n, 0, 0);
+	pros::Task elevator_task(elevator_task_fn, nullptr, "Elevator Task");
+	pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
 
-	// //Toggle
-	// mElevator.toggleTwice();
-	// pros::delay(500);
+	chassis.setPose(-2*n, 0, 0);
 
-	// //First Pin
-	// chassis.moveToPoint(0, 2, 200, {.maxSpeed = 127}, false);
-	// mElevator.goToSetpoint(elevator_const::oneM);
-	// chassis.moveToPoint(12.5*n, 11, 1000, {.maxSpeed = 127}, true);
-	// pros::delay(800);
-	// mElevator.goToSetpoint(elevator_const::grab);
-	// pros::delay(600);
-	// mClaw.activate(true);
-	// pros::delay(100);
-	// mElevator.goToSetpoint(elevator_const::two);
-	// chassis.moveToPoint(-5*n, 14, 600, {.forwards = false, .maxSpeed = 127}, false);
+	//Toggle
+	mToggle.movePositionRelative(650, 600);
+	pros::delay(500); 
 
-	// //Second Pin
-	// if(mMatchType == Far){
-	// 	chassis.turnToHeading(360-45, 700, {.maxSpeed = 50}, false);
-	// }
-	// if(mMatchType == Close){
-	// 	chassis.turnToHeading(45, 700, {.maxSpeed = 50}, false);
-	// }
-	// mClaw.autograb(2000);
-	// chassis.moveToPoint(15*n, 35, 1500, {.maxSpeed = 50}, false);
-	// mElevator.goToSetpoint(elevator_const::two);
-	// pros::delay(200);
-	// if(mMatchType == Far){
-	// 	chassis.turnToHeading(360-180, 700, {.maxSpeed = 50}, false);
-	// }
-	// if(mMatchType == Close){
-	// 	chassis.turnToHeading(180, 700, {.maxSpeed = 50}, false);
-	// }
-	// pros::delay(100);
-	// chassis.moveToPoint(20*n, 15, 1500, {.maxSpeed = 50}, true);
-	// pros::delay(900);
-	// mElevator.goToSetpoint(elevator_const::grab);
-	// pros::delay(300);
-	// mClaw.activate(true);
+	//First Pin
+	chassis.moveToPoint(0, 2, 200, {.maxSpeed = 127}, false);
+	mElevator.goToSetpoint(elevator_const::oneM);
+	chassis.moveToPoint(12.5*n, 11, 1000, {.maxSpeed = 127}, true);
+	pros::delay(800);
+	mElevator.goToSetpoint(elevator_const::grab);
+	pros::delay(600);
+	mClaw.activate(true);
+	pros::delay(100);
 
-	// //Third Pin
-	// pros::delay(200);
-	// chassis.moveToPoint(23*n, 36, 1500, {.forwards = false, .maxSpeed = 127}, false);
-	// if(mMatchType == Far){
-	// 	chassis.turnToHeading(360-135, 700, {.maxSpeed = 50}, false);
-	// }
-	// if(mMatchType == Close){
-	// 	chassis.turnToHeading(135, 700, {.maxSpeed = 50}, false);
-	// }
-	// mClaw.autograb(2000);
-	// chassis.moveToPoint(43*n, 17, 1500, {.maxSpeed = 50}, false);
-	// pros::delay(500);
-	// mElevator.goToSetpoint(elevator_const::three);
-	// if(mMatchType == Far){
-	// 	chassis.turnToHeading(360-270, 700, {.maxSpeed = 50}, false);
-	// }
-	// if(mMatchType == Close){
-	// 	chassis.turnToHeading(270, 700, {.maxSpeed = 50}, false);
-	// }
-	// chassis.moveToPoint(21*n, 13, 1500, {.maxSpeed = 40}, false);
-	// mElevator.goToSetpoint(elevator_const::one);
-	// pros::delay(400);
-	// mElevator.run(0);
-	// mClaw.activate(true);
-	// pros::delay(100);
+	chassis.moveToPoint(-5*n, 14, 600, {.forwards = false, .maxSpeed = 127}, false);
+	//Second Pin
+	if(mMatchType == Far){
+		chassis.turnToHeading(360-45, 700, {.maxSpeed = 50}, false);
+	}
+	if(mMatchType == Close){
+		chassis.turnToHeading(45, 700, {.maxSpeed = 50}, false);
+	}
+	mClaw.autograb(2000);
+	chassis.moveToPoint(15*n, 35, 1500, {.maxSpeed = 50}, false);
+	mElevator.goToSetpoint(elevator_const::two);
+	pros::delay(200);
+	if(mMatchType == Far){
+		chassis.turnToHeading(360-180, 700, {.maxSpeed = 50}, false);
+	}
+	if(mMatchType == Close){
+		chassis.turnToHeading(180, 700, {.maxSpeed = 50}, false);
+	}
+	pros::delay(100);
+	chassis.moveToPoint(20*n, 15, 1500, {.maxSpeed = 50}, true);
+	pros::delay(900);
+	mElevator.goToSetpoint(elevator_const::grab);
+	pros::delay(300);
+	mClaw.activate(true);
 
-	// //Escape!!!
-	// chassis.moveToPoint(50*n, 5, 200, {.forwards = false, .maxSpeed = 127}, false); 
-	// chassis.moveToPoint(5*n, 55, 2000, {.forwards = false, .maxSpeed = 80}, false);
+	//Third Pin
+	pros::delay(200);
+	chassis.moveToPoint(23*n, 36, 1500, {.forwards = false, .maxSpeed = 127}, false);
+	if(mMatchType == Far){
+		chassis.turnToHeading(360-135, 700, {.maxSpeed = 50}, false);
+	}
+	if(mMatchType == Close){
+		chassis.turnToHeading(135, 700, {.maxSpeed = 50}, false);
+	}
+	mClaw.autograb(2000);
+	chassis.moveToPoint(43*n, 17, 1500, {.maxSpeed = 50}, false);
+	pros::delay(500);
+	mElevator.goToSetpoint(elevator_const::three);
+	if(mMatchType == Far){
+		chassis.turnToHeading(360-270, 700, {.maxSpeed = 50}, false);
+	}
+	if(mMatchType == Close){
+		chassis.turnToHeading(270, 700, {.maxSpeed = 50}, false);
+	}
+	chassis.moveToPoint(21*n, 15, 1500, {.maxSpeed = 40}, false);
+	mElevator.goToSetpoint(elevator_const::two);
+	pros::delay(400);
+	mElevator.run(0);
+	mClaw.activate(true);
+	pros::delay(100);
 
-	// elevator_task.remove();
-	// claw_task.remove();
+	//Matchloader 1 Pt. 1 Reset
+	chassis.moveToPoint(58*n, 15, 1500, {.forwards = false, .maxSpeed = 127, .earlyExitRange = 2}, false);
+	chassis.moveToPoint(66*n, 15, 500, {.forwards = false, .maxSpeed = 30}, false);
+	pros::delay(300);
+	chassis.setPose(4, 15, chassis.getPose().theta);
+	pros::delay(300);
+	chassis.moveToPoint(0*n, 15, 1500, {.forwards = false, .maxSpeed = 127}, false);
+	mElevator.goToSetpoint(elevator_const::grab);
+	if(mMatchType == Close){
+		chassis.turnToHeading(180, 700, {.maxSpeed = 50}, false);
+	}
+	mClaw.autograb(2000);
+	chassis.moveToPoint(0*n, 0, 1500, {.forwards = true, .maxSpeed = 50}, false);
+	
+	//Matchloader 1 Pt. 2 
+	chassis.moveToPoint(0*n, 15, 1500, {.forwards = false, .maxSpeed = 127}, false);
+	mElevator.goToSetpoint(elevator_const::three);
+	if(mMatchType == Close){
+		chassis.turnToHeading(270, 700, {.maxSpeed = 50}, false);
+	}
+	chassis.moveToPoint(-30*n, 16, 2000, {.forwards = true, .maxSpeed = 50}, false);
+	mElevator.goToSetpoint(elevator_const::grab);
+	pros::delay(300);
+	mClaw.activate(true);
+	pros::delay(300);
+
+	//Matchloader 2 Pt. 1 Reset
+	chassis.moveToPoint(0*n, 15, 1500, {.forwards = false, .maxSpeed = 127, .earlyExitRange = 2}, false);
+	chassis.moveToPoint(5*n, 15, 500, {.forwards = false, .maxSpeed = 30}, false);
+	pros::delay(300);
+	chassis.setPose(4, 15, chassis.getPose().theta);
+	pros::delay(300);
+	mElevator.goToSetpoint(elevator_const::grab);
+	if(mMatchType == Close){
+		chassis.turnToHeading(180, 700, {.maxSpeed = 50}, false);
+	}
+	mClaw.autograb(2000);
+	chassis.moveToPoint(0*n, 0, 1500, {.forwards = true, .maxSpeed = 50}, false);
+
+	//Matchloader 2 Pt. 2
+	pros::delay(300);
+	chassis.setPose(0, 0, chassis.getPose().theta);
+	chassis.moveToPoint(0*n, 15, 1500, {.forwards = false, .maxSpeed = 127}, false);
+	mElevator.goToSetpoint(elevator_const::three);
+	if(mMatchType == Close){
+		chassis.turnToHeading(270, 700, {.maxSpeed = 50}, false);
+	}
+	chassis.moveToPoint(-30*n, 16, 2000, {.forwards = true, .maxSpeed = 80}, false);
+	mElevator.goToSetpoint(elevator_const::grab);
+	pros::delay(300);
+	mClaw.activate(true);
+	pros::delay(300);
+	chassis.moveToPoint(-15*n, 15, 1500, {.forwards = false, .maxSpeed = 127}, false);
+
+	//Run to mid
+	if(mMatchType == Close){
+		chassis.turnToHeading(135, 700, {.maxSpeed = 50}, false);
+	}
+	chassis.moveToPoint(-50*n, 50, 1000, {.forwards = false, .maxSpeed = 50}, false);
+
+	elevator_task.remove();
+	claw_task.remove();
 }
 
 void autonomous() {
@@ -264,7 +314,7 @@ void autonomous() {
 		chassis.setPose(-2*n, 0, 0);
 
 		//Toggle
-		mElevator.toggleTwice();
+		mToggle.movePositionRelative(650, 600);
 		pros::delay(500);
 
 		//First Pin
@@ -276,10 +326,9 @@ void autonomous() {
 		pros::delay(600);
 		mClaw.activate(true);
 		pros::delay(100);
-		mElevator.goToSetpoint(elevator_const::two);
-		chassis.moveToPoint(-5*n, 14, 600, {.forwards = false, .maxSpeed = 127}, false);
 
 		if(mMatchType == Close || mMatchType == Far){
+			chassis.moveToPoint(-5*n, 14, 600, {.forwards = false, .maxSpeed = 127}, false);
 			//Second Pin
 			if(mMatchType == Far){
 				chassis.turnToHeading(360-45, 700, {.maxSpeed = 50}, false);
@@ -324,7 +373,7 @@ void autonomous() {
 				chassis.turnToHeading(270, 700, {.maxSpeed = 50}, false);
 			}
 			chassis.moveToPoint(21*n, 13, 1500, {.maxSpeed = 40}, false);
-			mElevator.goToSetpoint(elevator_const::one);
+			mElevator.goToSetpoint(elevator_const::two);
 			pros::delay(400);
 			mElevator.run(0);
 			mClaw.activate(true);
@@ -334,44 +383,43 @@ void autonomous() {
 			chassis.moveToPoint(45*n, 5, 200, {.forwards = false, .maxSpeed = 127}, true);
 		}	
 		if(mMatchType == Close2pin || mMatchType == Far2pin){
+			chassis.moveToPoint(3*n, 10, 1600, {.forwards = false, .maxSpeed = 127}, false);
+
 			mElevator.goToSetpoint(elevator_const::grab);
-			if(mMatchType == Far){
-				chassis.turnToHeading(360-135, 700, {.maxSpeed = 50}, false);
+			if(mMatchType == Far2pin){
+				chassis.turnToHeading(360-110, 700, {.maxSpeed = 50}, false);
 			}
-			if(mMatchType == Close){
-				chassis.turnToHeading(135, 700, {.maxSpeed = 50}, false);
+			if(mMatchType == Close2pin){
+				chassis.turnToHeading(110, 700, {.maxSpeed = 50}, false);
 			}
-			chassis.moveToPoint(9.5*n, 5, 1000, {.maxSpeed = 50}, false);
-			chassis.moveToPoint(10*n, 0, 1000, {.maxSpeed = 50}, false);
-			chassis.moveToPoint(11.5*n, -5, 1000, {.maxSpeed = 40}, false);
-			chassis.moveToPoint(11*n, -8, 1000, {.maxSpeed = 80}, false);
+			chassis.moveToPoint(20.5*n, -6, 1500, {.maxSpeed = 60}, false);
+			chassis.moveToPoint(23*n, -8, 300, {.maxSpeed = 80}, false);
 			mClaw.activate(false);
 			pros::delay(200);
 			mElevator.goToSetpoint(elevator_const::two);
-			if(mMatchType == Far){
-				chassis.turnToHeading(360-90, 700, {.maxSpeed = 50}, false);
+			chassis.moveToPoint(5*n, 0, 1000, {.forwards = false, .maxSpeed = 80}, false);
+			if(mMatchType == Far2pin){
+				chassis.turnToHeading(360-50, 700, {.maxSpeed = 50}, false);
 			}
-			if(mMatchType == Close){
-				chassis.turnToHeading(90, 700, {.maxSpeed = 50}, false);
+			if(mMatchType == Close2pin){
+				chassis.turnToHeading(50, 700, {.maxSpeed = 50}, false);
 			}
-			chassis.moveToPoint(11.5*n, 5, 1000, {.forwards = false, .maxSpeed = 80}, false);
-			chassis.moveToPoint(-5*n, 17, 1500, {.forwards = false, .maxSpeed = 80}, false);
-			if(mMatchType == Far){
-				chassis.turnToHeading(360-90, 700, {.maxSpeed = 50}, false);
-			}
-			if(mMatchType == Close){
-				chassis.turnToHeading(90, 700, {.maxSpeed = 50}, false);
-			}
-			
-			//place
-			chassis.moveToPoint(12.5*n, 14, 1000, {.maxSpeed = 80}, true);
-			pros::delay(800);
+			chassis.moveToPoint(8.5*n, 8, 1000, {.maxSpeed = 80}, false);
 			mElevator.goToSetpoint(elevator_const::grab);
-			pros::delay(600);
+			pros::delay(200);
 			mClaw.activate(true);
 			pros::delay(100);
-			//mElevator.goToSetpoint(elevator_const::two);
-			chassis.moveToPoint(-5*n, 14, 600, {.forwards = false, .maxSpeed = 127}, false);	
+
+			mElevator.run(0);
+			// //place
+			// chassis.moveToPoint(12.5*n, 14, 1000, {.maxSpeed = 80}, true);
+			// pros::delay(800);
+			// mElevator.goToSetpoint(elevator_const::grab);
+			// pros::delay(600);
+			// mClaw.activate(true);
+			// pros::delay(100);
+			// //mElevator.goToSetpoint(elevator_const::two);
+			// chassis.moveToPoint(-5*n, 14, 600, {.forwards = false, .maxSpeed = 127}, false);	
 		}
  
 		elevator_task.remove();
@@ -381,7 +429,7 @@ void autonomous() {
 		pros::Task elevator_task(elevator_task_fn, nullptr, "Elevator Task");
 		pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
 		
-		mElevator.toggleTwice();
+		mToggle.movePositionRelative(650, 600);
 		pros::delay(4000);
 		// mClaw.activate(true);
 		// pros::delay(500);
@@ -414,6 +462,7 @@ void opcontrol() {
 	bool mUpLateState = false;
 	bool mDownLateState = false;
 	bool mToggleLateState = false;
+
 
 	pros::Task elevator_task(elevator_task_fn, nullptr, "Elevator Task");
 	pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
@@ -464,10 +513,6 @@ void opcontrol() {
 			mElevator.run(-1);
 			mDownLateState = true;
 		}
-		if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)){
-			mElevator.toggle();
-			mToggleLateState = true;
-		}
 		if(!controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1) && mUpLateState){
 			mElevator.run(0);
 			mUpLateState = false;
@@ -477,13 +522,19 @@ void opcontrol() {
 			mDownLateState = false;
 		}
 
-		if(controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R1)){
-			pros::Motor toggle(19);
-			if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
-				toggle.move(-127);
-			} else {
-				toggle.move(0);
-			}
+		// Go to Bottom
+		if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)){
+			mElevator.goToPosition(elevator_const::grab);
+		}
+		
+		// Toggle
+		if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2)){
+			mToggle.run(-1); 
+			mToggleLateState = true;
+		}
+		if(!controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2) && mToggleLateState){
+			mToggle.run(0);
+			mToggleLateState = false;
 		}
 
 		pros::delay(20);

@@ -44,3 +44,8 @@ void conveyor::slow(bool pSlow)
 {
     mSlow = pSlow;
 }
+
+void conveyor::movePositionRelative(float position, int velocity)
+{
+    conveyorMotor.move_relative(position, velocity);
+}

@@ -16,9 +16,9 @@ elevator::elevator(std::uint8_t left_port, std::uint8_t right_port, std::uint8_t
 , mPID(elevator_const::PIDF[0], elevator_const::PIDF[1], elevator_const::PIDF[2], elevator_const::PIDF[3])
 {
     mRunning = 0;
-    elevatorMotorLeft.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
-    elevatorMotorRight.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
-    elevatorMotorThird.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+    elevatorMotorLeft.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
+    elevatorMotorRight.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
+    elevatorMotorThird.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
 
     elevatorMotorLeft.set_reversed(false);
     elevatorMotorRight.set_reversed(true);
@@ -41,6 +41,9 @@ void elevator::update()
             elevatorMotorThird.move_velocity(0);
         } else {
             double output = mPID.getOutput(mCurrentPosition, mTargetPosition); // Assuming update is called every 20ms
+            if(output < 0){
+                output *= 0.5; // Slow down going down
+            }
             elevatorMotorLeft.move_velocity(output * elevator_const::speed);
             elevatorMotorRight.move_velocity(output * elevator_const::speed);
             elevatorMotorThird.move_velocity(output * elevator_const::speed);
@@ -74,23 +77,11 @@ void elevator::run(int direction)
             elevatorMotorRight.move_velocity(-elevator_const::slow_speed);
             elevatorMotorThird.move_velocity(-elevator_const::slow_speed);
         } else{
-            elevatorMotorLeft.move_velocity(-elevator_const::speed);
-            elevatorMotorRight.move_velocity(-elevator_const::speed);
-            elevatorMotorThird.move_velocity(-elevator_const::speed);
+            elevatorMotorLeft.move_velocity(-elevator_const::speed/2);
+            elevatorMotorRight.move_velocity(-elevator_const::speed/2);
+            elevatorMotorThird.move_velocity(-elevator_const::speed/2);
         }
     }
-}
-
-void TroLib::elevator::toggle()
-{
-    mMode = manual;
-    elevatorMotorThird.move_velocity(elevator_const::speed);
-}
-
-void TroLib::elevator::toggleTwice()
-{
-    mMode = manual;
-    elevatorMotorThird.move_relative(1600, 600);
 }
 
 int elevator::getRunning()
