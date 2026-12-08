@@ -1,6 +1,7 @@
 #include "api.h"
 
 #include "MiniPID.h"
+#include "averageOverTime.h"
 
 #ifndef ELEVATOR_H
 #define ELEVATOR_H
@@ -15,9 +16,8 @@ namespace TroLib{
 
         elevator(std::uint8_t left_port, std::uint8_t right_port, std::uint8_t third_port);
         void update();
-        void run(int direction);
-        int getRunning();
-        void slow(bool pSlow);
+
+        void run(float power);
 
         void goToPosition(float position);
         void goToSetpoint(int setpoint_index);
@@ -35,11 +35,12 @@ namespace TroLib{
         pros::Motor elevatorMotorLeft;
         pros::Motor elevatorMotorRight;
         pros::Motor elevatorMotorThird;
+        
+        TroLib::averageOverTime mManualSlewRateLimiter;
 
         MiniPID mPID;
 
-        int mRunning;
-        bool mSlow;
+        float mManualTargetSpeed; //0-1
 
         float mCurrentPosition;
         float mTargetPosition;
