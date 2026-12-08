@@ -33,10 +33,9 @@ namespace elevator_const{
     const float min_position = 0; // Minimum position in degrees
     const float position_tolerance = 10; // abs error when it stops moving
 
-    const float setpoints[7] = {
     const float manual_slew_rate = 0.1; // How long it takes to go from 0 to 100% power in seconds
 
-    const float setpoints[8] ={
+    const float setpoints[7] ={
         0, 
         350, //1
         450, //1M

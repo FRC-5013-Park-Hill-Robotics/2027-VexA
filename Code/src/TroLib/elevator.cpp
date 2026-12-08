@@ -67,33 +67,6 @@ void elevator::run(float power)
 {
     mMode = manual;
     this->mRunning = direction;
-    if(direction == 0){
-        elevatorMotorLeft.move_velocity(0);
-        elevatorMotorRight.move_velocity(0);
-        elevatorMotorThird.move_velocity(0);
-    }
-    else if(direction == 1){
-        if(mSlow){
-            elevatorMotorLeft.move_velocity(elevator_const::slow_speed);
-            elevatorMotorRight.move_velocity(elevator_const::slow_speed);
-            elevatorMotorThird.move_velocity(elevator_const::slow_speed);
-        } else{
-            elevatorMotorLeft.move_velocity(elevator_const::speed);
-            elevatorMotorRight.move_velocity(elevator_const::speed);
-            elevatorMotorThird.move_velocity(elevator_const::speed);
-        }
-    }
-    else if(direction == -1){
-        if(mSlow){
-            elevatorMotorLeft.move_velocity(-elevator_const::slow_speed);
-            elevatorMotorRight.move_velocity(-elevator_const::slow_speed);
-            elevatorMotorThird.move_velocity(-elevator_const::slow_speed);
-        } else{
-            elevatorMotorLeft.move_velocity(-elevator_const::speed/2);
-            elevatorMotorRight.move_velocity(-elevator_const::speed/2);
-            elevatorMotorThird.move_velocity(-elevator_const::speed/2);
-        }
-    }
     mManualTargetSpeed = std::clamp(power, -1.0f, 1.0f);
 }
 

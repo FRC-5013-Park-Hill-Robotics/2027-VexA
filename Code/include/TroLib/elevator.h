@@ -16,7 +16,11 @@ namespace TroLib{
 
         elevator(std::uint8_t left_port, std::uint8_t right_port, std::uint8_t third_port);
         void update();
-        void run(int direction);
+
+        void run(float power);
+        void toggle();
+        void toggleTwice();
+
         int getRunning();
 
         void goToPosition(float position);
