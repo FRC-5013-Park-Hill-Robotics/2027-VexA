@@ -141,7 +141,7 @@ enum matchType{
 // ----- ----- -----
 // CHECK EVERY TIME 
 // ----- ----- -----
-type mType = Skills;
+type mType = Match;
 matchType mMatchType = Close;
 
 void elevator_task_fn(void* param){
@@ -479,46 +479,33 @@ void opcontrol() {
 		//pros::lcd::print(1, "Distance: %.2f", mDistanceSensor.getDistance());
 		//pros::lcd::print(2, "Distance Bool: %s", (mDistanceSensor.getDigital() ? "true" : "false"));
 
-		int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
-        int rightY = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_Y);
+		// get left y and right x positions
+        int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
+        int rightX = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
 
         // move the robot
-        chassis.tank(leftY, rightY);
+        chassis.arcade(leftY, rightX, false, 0.75); //0 to prioritize throttle, 1 to prioritize turning, 0.5 is default
 
 		// Claw Control
 		if(controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)){
 			mClaw.toggle();
 		}
-		// if(controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)){
-		// 	mClaw.autograb(2000);
-		// }	
-
-		// Setpoint Elevator Control
-		// if(controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R1)){
-		// 	mElevator.incrementSetpoint(1);
-		// }
-		// else if(controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R2)){
-		// 	mElevator.incrementSetpoint(-1);
-		// }
-		// if(controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)){
-		// 	mElevator.goToSetpoint(elevator_const::grab);
-		// }
 
 		// Manual Elevator Control
 		if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)){
-			mElevator.run(1);
+			mElevator.run(1.f);
 			mUpLateState = true;
 		}
 		if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)){
-			mElevator.run(-1);
+			mElevator.run(-1.f);
 			mDownLateState = true;
 		}
 		if(!controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1) && mUpLateState){
-			mElevator.run(0);
+			mElevator.run(0.f);
 			mUpLateState = false;
 		}
 		if(!controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2) && mDownLateState){
-			mElevator.run(0);
+			mElevator.run(0.f);
 			mDownLateState = false;
 		}
 

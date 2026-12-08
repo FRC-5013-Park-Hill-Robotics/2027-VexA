@@ -18,10 +18,6 @@ namespace TroLib{
         void update();
 
         void run(float power);
-        void toggle();
-        void toggleTwice();
-
-        int getRunning();
 
         void goToPosition(float position);
         void goToSetpoint(int setpoint_index);
