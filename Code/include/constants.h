@@ -10,7 +10,10 @@ namespace ports_const{
 
     const unsigned int right_elevator = 6;
     const unsigned int left_elevator = 5;
-    const unsigned int elevator_third = 4;
+    const unsigned int third_elevator = 4;
+    
+    const unsigned int toggle = 7;
+    const unsigned int color_sensor = 1;
 
     const unsigned int distance_sensor = 20;
 };
@@ -22,23 +25,22 @@ namespace drive_const{
 namespace elevator_const{
     const pros::MotorGears gearset = pros::MotorGears::blue;
     const pros::MotorEncoderUnits units = pros::MotorEncoderUnits::degrees; //Setpoints in degrees
-    const int speed = 650;
+    const int speed = 600;
     const int slow_speed = 300;
-    const float PIDF[4] = {0.003, 0, 0, 0};
+    const float PIDF[4] = {0.001, 0, 0, 0};
 
-    const float max_position = 3500; // Maximum position in degrees
+    const float max_position = 1200; // Maximum position in degrees
     const float min_position = 0; // Minimum position in degrees
     const float position_tolerance = 10; // abs error when it stops moving
 
-    const float setpoints[8] ={
+    const float setpoints[7] = {
         0, 
-        375, //1
-        1000, //1M
-        1300, //2
-        1840, //2M
-        2100, //3
-        2685, //3M
-        3250 //4
+        350, //1
+        450, //1M
+        510, //2
+        640, //2M
+        825, //3
+        915 //3M
     };
     enum setpointEnum{
         grab,
@@ -47,12 +49,18 @@ namespace elevator_const{
         two,
         twoM,
         three,
-        threeM,
-        four
+        threeM
     };
 };
 
 namespace conveyor_const{
+    const pros::MotorGears gearset = pros::MotorGears::blue;
+    const pros::MotorEncoderUnits units = pros::MotorEncoderUnits::degrees; //Setpoints in degrees
+    const int speed = 600;
+    const int slow_speed = 350;
+};
+
+namespace toggle_const{
     const pros::MotorGears gearset = pros::MotorGears::blue;
     const pros::MotorEncoderUnits units = pros::MotorEncoderUnits::degrees; //Setpoints in degrees
     const int speed = 600;
@@ -67,8 +75,8 @@ namespace feedout_const{
 
 namespace claw_const{
     const float tolerance = 40; //Distance in mm
-    const float interpolation_window = 12; //in milisecondsx
-    const float averaging_window = 10; //in miliseconds
+    const float interpolation_window = 15; //in miliseconds
+    const float averaging_window = 16; //in miliseconds
 };
 
 namespace color_const{

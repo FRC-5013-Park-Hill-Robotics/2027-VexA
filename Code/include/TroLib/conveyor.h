@@ -10,6 +10,7 @@ namespace TroLib{
         void run(int direction);
         int getRunning();
         void slow(bool pSlow);
+        void movePositionRelative(float position, int velocity);
     private:
         pros::Motor conveyorMotor;
         int running;
