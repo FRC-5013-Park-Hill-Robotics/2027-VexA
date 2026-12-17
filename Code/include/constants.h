@@ -6,16 +6,18 @@
 namespace ports_const{
     //left drive: 
     //right drive: 
-    const unsigned int imu = 19;
+    const unsigned int imu = 20;
 
     const unsigned int right_elevator = 6;
     const unsigned int left_elevator = 5;
-    const unsigned int third_elevator = 4;
+    //const unsigned int third_elevator = 4;
     
     const unsigned int toggle = 7;
     const unsigned int color_sensor = 1;
 
-    const unsigned int distance_sensor = 20;
+    const unsigned int wheel_intake = 10;
+
+    //const unsigned int distance_sensor = 20;
 };
 
 namespace drive_const{
@@ -39,10 +41,10 @@ namespace elevator_const{
         0, 
         350, //1
         450, //1M
-        510, //2
+        650, //2
         640, //2M
-        825, //3
-        915 //3M
+        1025, //3
+        1015 //3M
     };
     enum setpointEnum{
         grab,
@@ -79,6 +81,13 @@ namespace claw_const{
     const float tolerance = 40; //Distance in mm
     const float interpolation_window = 15; //in miliseconds
     const float averaging_window = 16; //in miliseconds
+};
+
+namespace wheel_intake_const{
+    const pros::MotorGears gearset = pros::MotorGears::blue;
+    const pros::MotorEncoderUnits units = pros::MotorEncoderUnits::degrees; //Setpoints in degrees
+    const int speed = 600;
+    const float idle_power = 0.005f; //Power to hold balls in place
 };
 
 namespace color_const{
