@@ -12,41 +12,13 @@
 #include "TroLib/timer.h"
 #include "TroLib/claw.h"
 #include "TroLib/averageOverTime.h"
-
-float acceleration = 0;
-float lastKnownVelocity = 0;
-
-float time1 = 0;
-float distance1 = 0;
-float time2 = 0;
-float distance2 = 0;
-
-float interpolator(float interpolateTime)
-{
-    if (time2 == time1)
-        return 1000;
-
-    // Calculate the rate of change per unit of time.
-	float dt = time1 - time2;
-
-    float currentVelocity = (distance1 - distance2) /
-                  (dt);
-	acceleration = (currentVelocity - lastKnownVelocity) / (dt);
-	
-	lastKnownVelocity = currentVelocity;
-
-    // Project the trend to the requested future time.
-	float projectedTime = interpolateTime;
-
-	// Use the kinematic equation: s = s0 + v0*t + 0.5*a*t^2
-    return distance1 + currentVelocity * (projectedTime) + 0.5 * acceleration * (projectedTime * projectedTime);
-}
+#include "TroLib/wheelIntake.h"
 
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
 TroLib::conveyor mToggle(ports_const::toggle);
-TroLib::elevator mElevator(ports_const::left_elevator, ports_const::right_elevator, ports_const::third_elevator);
-TroLib::claw mClaw(ports_const::distance_sensor, 'A');
+TroLib::elevator mElevator(ports_const::left_elevator, ports_const::right_elevator);
+TroLib::wheelIntake mWheelIntake(ports_const::wheel_intake);
 
 lemlib::ControllerSettings lateral_controller(8, // proportional gain (kP)
                                               0, // integral gain (kI)
@@ -120,7 +92,8 @@ void initialize() {
 
 void disabled() {
 	mElevator.run(0);
-	mClaw.activate(false);
+	// mClaw.activate(false);
+	mWheelIntake.stop();
 }
 
 void competition_initialize() {}
@@ -138,11 +111,11 @@ enum matchType{
 	Close2pin
 };
 
-// ----- ----- -----
+// ----- ----- ----- 
 // CHECK EVERY TIME 
 // ----- ----- -----
 type mType = Match;
-matchType mMatchType = Close;
+matchType mMatchType = Close2pin;
 
 void elevator_task_fn(void* param){
 	while(true){
@@ -151,19 +124,12 @@ void elevator_task_fn(void* param){
 	}
 }
 
-void claw_task_fn(void* param){
-	while(true){
-		mClaw.update();
-		pros::delay(3);
-	}
-}
-
-
 void runSkill() {
 	int n = 1; //CLOSE
+	mMatchType = Close;
 
 	pros::Task elevator_task(elevator_task_fn, nullptr, "Elevator Task");
-	pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
+	//pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
 
 	chassis.setPose(-2*n, 0, 0);
 
@@ -174,14 +140,17 @@ void runSkill() {
 	//First Pin
 	chassis.moveToPoint(0, 2, 200, {.maxSpeed = 127}, false);
 	mElevator.goToSetpoint(elevator_const::oneM);
-	chassis.moveToPoint(12.5*n, 11, 1000, {.maxSpeed = 127}, true);
-	pros::delay(800);
-	mElevator.goToSetpoint(elevator_const::grab);
+	chassis.moveToPoint(12.5*n, 10, 1000, {.maxSpeed = 127}, true);
 	pros::delay(600);
-	mClaw.activate(true);
-	pros::delay(100);
+	mElevator.goToSetpoint(elevator_const::grab);
+	pros::delay(50);
+	mWheelIntake.intake(-0.5f);
 
-	chassis.moveToPoint(-5*n, 14, 600, {.forwards = false, .maxSpeed = 127}, false);
+	chassis.moveToPoint(-5*n, 14, 600, {.forwards = false, .maxSpeed = 127}, true);
+	pros::delay(75);
+	mWheelIntake.intake(-0.5f);
+	pros::delay(400);
+	mWheelIntake.intake(wheel_intake_const::idle_power);
 	//Second Pin
 	if(mMatchType == Far){
 		chassis.turnToHeading(360-45, 700, {.maxSpeed = 50}, false);
@@ -189,8 +158,10 @@ void runSkill() {
 	if(mMatchType == Close){
 		chassis.turnToHeading(45, 700, {.maxSpeed = 50}, false);
 	}
-	mClaw.autograb(2000);
-	chassis.moveToPoint(15*n, 35, 1500, {.maxSpeed = 50}, false);
+	mWheelIntake.intake(1.f);
+	chassis.moveToPoint(8*n, 28, 1500, {.maxSpeed = 50}, false);
+	chassis.moveToPoint(15*n, 35, 1500, {.maxSpeed = 20}, false);
+	mWheelIntake.intake(wheel_intake_const::idle_power);
 	mElevator.goToSetpoint(elevator_const::two);
 	pros::delay(200);
 	if(mMatchType == Far){
@@ -200,11 +171,11 @@ void runSkill() {
 		chassis.turnToHeading(180, 700, {.maxSpeed = 50}, false);
 	}
 	pros::delay(100);
-	chassis.moveToPoint(20*n, 15, 1500, {.maxSpeed = 50}, true);
-	pros::delay(900);
+	chassis.moveToPoint(20*n, 15, 1500, {.maxSpeed = 80}, true);
+	pros::delay(700);
 	mElevator.goToSetpoint(elevator_const::grab);
 	pros::delay(300);
-	mClaw.activate(true);
+	mWheelIntake.intake(-0.5f);
 
 	//Third Pin
 	pros::delay(200);
@@ -215,9 +186,10 @@ void runSkill() {
 	if(mMatchType == Close){
 		chassis.turnToHeading(135, 700, {.maxSpeed = 50}, false);
 	}
-	mClaw.autograb(2000);
-	chassis.moveToPoint(43*n, 17, 1500, {.maxSpeed = 50}, false);
-	pros::delay(500);
+	mWheelIntake.intake(1.f);
+	chassis.moveToPoint(31*n, 29, 1500, {.maxSpeed = 50}, false);
+	chassis.moveToPoint(38*n, 22, 1500, {.maxSpeed = 20}, false);
+	mWheelIntake.intake(wheel_intake_const::idle_power);
 	mElevator.goToSetpoint(elevator_const::three);
 	if(mMatchType == Far){
 		chassis.turnToHeading(360-270, 700, {.maxSpeed = 50}, false);
@@ -225,15 +197,16 @@ void runSkill() {
 	if(mMatchType == Close){
 		chassis.turnToHeading(270, 700, {.maxSpeed = 50}, false);
 	}
-	chassis.moveToPoint(21*n, 15, 1500, {.maxSpeed = 40}, false);
+	chassis.moveToPoint(21*n, 20, 1500, {.maxSpeed = 80}, false);
 	mElevator.goToSetpoint(elevator_const::two);
 	pros::delay(400);
 	mElevator.run(0);
-	mClaw.activate(true);
+	mWheelIntake.intake(-0.5f);
 	pros::delay(100);
 
 	//Matchloader 1 Pt. 1 Reset
 	chassis.moveToPoint(58*n, 15, 1500, {.forwards = false, .maxSpeed = 127, .earlyExitRange = 2}, false);
+	mWheelIntake.intake(0);
 	chassis.moveToPoint(66*n, 15, 500, {.forwards = false, .maxSpeed = 30}, false);
 	pros::delay(300);
 	chassis.setPose(4, 15, chassis.getPose().theta);
@@ -243,8 +216,10 @@ void runSkill() {
 	if(mMatchType == Close){
 		chassis.turnToHeading(180, 700, {.maxSpeed = 50}, false);
 	}
-	mClaw.autograb(2000);
+	mWheelIntake.intake(1.f);
 	chassis.moveToPoint(0*n, 0, 1500, {.forwards = true, .maxSpeed = 50}, false);
+	pros::delay(300);
+	mWheelIntake.intake(wheel_intake_const::idle_power);
 	
 	//Matchloader 1 Pt. 2 
 	chassis.moveToPoint(0*n, 15, 1500, {.forwards = false, .maxSpeed = 127}, false);
@@ -255,11 +230,12 @@ void runSkill() {
 	chassis.moveToPoint(-30*n, 16, 2000, {.forwards = true, .maxSpeed = 50}, false);
 	mElevator.goToSetpoint(elevator_const::grab);
 	pros::delay(300);
-	mClaw.activate(true);
+	mWheelIntake.intake(-0.5f);
 	pros::delay(300);
 
 	//Matchloader 2 Pt. 1 Reset
 	chassis.moveToPoint(0*n, 15, 1500, {.forwards = false, .maxSpeed = 127, .earlyExitRange = 2}, false);
+	mWheelIntake.intake(wheel_intake_const::idle_power);
 	chassis.moveToPoint(5*n, 15, 500, {.forwards = false, .maxSpeed = 30}, false);
 	pros::delay(300);
 	chassis.setPose(4, 15, chassis.getPose().theta);
@@ -268,11 +244,12 @@ void runSkill() {
 	if(mMatchType == Close){
 		chassis.turnToHeading(180, 700, {.maxSpeed = 50}, false);
 	}
-	mClaw.autograb(2000);
+	mWheelIntake.intake(1.f);
 	chassis.moveToPoint(0*n, 0, 1500, {.forwards = true, .maxSpeed = 50}, false);
 
 	//Matchloader 2 Pt. 2
 	pros::delay(300);
+	mWheelIntake.intake(wheel_intake_const::idle_power);
 	chassis.setPose(0, 0, chassis.getPose().theta);
 	chassis.moveToPoint(0*n, 15, 1500, {.forwards = false, .maxSpeed = 127}, false);
 	mElevator.goToSetpoint(elevator_const::three);
@@ -282,18 +259,19 @@ void runSkill() {
 	chassis.moveToPoint(-30*n, 16, 2000, {.forwards = true, .maxSpeed = 80}, false);
 	mElevator.goToSetpoint(elevator_const::grab);
 	pros::delay(300);
-	mClaw.activate(true);
+	mWheelIntake.intake(-0.5f);
 	pros::delay(300);
 	chassis.moveToPoint(-15*n, 15, 1500, {.forwards = false, .maxSpeed = 127}, false);
+	mWheelIntake.intake(wheel_intake_const::idle_power);
 
 	//Run to mid
 	if(mMatchType == Close){
 		chassis.turnToHeading(135, 700, {.maxSpeed = 50}, false);
 	}
-	chassis.moveToPoint(-50*n, 50, 1000, {.forwards = false, .maxSpeed = 50}, false);
+	chassis.moveToPoint(-55*n, 55, 1000, {.forwards = false, .maxSpeed = 50}, false);
 
 	elevator_task.remove();
-	claw_task.remove();
+	//claw_task.remove();
 }
 
 void autonomous() {
@@ -309,81 +287,89 @@ void autonomous() {
 			n = 1;
 		}
 		pros::Task elevator_task(elevator_task_fn, nullptr, "Elevator Task");
-		pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
+		//pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
 
 		chassis.setPose(-2*n, 0, 0);
 
 		//Toggle
 		mToggle.movePositionRelative(650, 600);
+		mWheelIntake.intake(wheel_intake_const::idle_power);
 		pros::delay(500);
 
 		//First Pin
 		chassis.moveToPoint(0, 2, 200, {.maxSpeed = 127}, false);
 		mElevator.goToSetpoint(elevator_const::oneM);
-		chassis.moveToPoint(12.5*n, 11, 1000, {.maxSpeed = 127}, true);
+		chassis.moveToPoint(12*n, 9.5, 1000, {.maxSpeed = 127}, false);
 		pros::delay(800);
 		mElevator.goToSetpoint(elevator_const::grab);
 		pros::delay(600);
-		mClaw.activate(true);
+		mWheelIntake.intake(-0.5f);
 		pros::delay(100);
 
 		if(mMatchType == Close || mMatchType == Far){
 			chassis.moveToPoint(-5*n, 14, 600, {.forwards = false, .maxSpeed = 127}, false);
+			mWheelIntake.intake(0);
 			//Second Pin
 			if(mMatchType == Far){
 				chassis.turnToHeading(360-45, 700, {.maxSpeed = 50}, false);
 			}
 			if(mMatchType == Close){
-				chassis.turnToHeading(45, 700, {.maxSpeed = 50}, false);
+				chassis.turnToHeading(45, 700, {.maxSpeed = 50}, false); 
 			}
-			mClaw.autograb(2000);
-			chassis.moveToPoint(15*n, 35, 1500, {.maxSpeed = 50}, false);
+			mWheelIntake.intake(1.f);
+			chassis.moveToPoint(12*n, 33, 1500, {.maxSpeed = 50}, false);
+			chassis.moveToPoint(17*n, 38, 1500, {.maxSpeed = 20}, false);
+			pros::delay(100);
 			mElevator.goToSetpoint(elevator_const::two);
-			pros::delay(200);
 			if(mMatchType == Far){
 				chassis.turnToHeading(360-180, 700, {.maxSpeed = 50}, false);
 			}
 			if(mMatchType == Close){
 				chassis.turnToHeading(180, 700, {.maxSpeed = 50}, false);
 			}
+			mWheelIntake.intake(wheel_intake_const::idle_power);
 			pros::delay(100);
 			chassis.moveToPoint(20*n, 15, 1500, {.maxSpeed = 50}, true);
-			pros::delay(900);
+			pros::delay(700);
 			mElevator.goToSetpoint(elevator_const::grab);
-			pros::delay(300);
-			mClaw.activate(true);
+			pros::delay(500);
+			mWheelIntake.intake(-0.5f);
 
 			//Third Pin
 			pros::delay(200);
 			chassis.moveToPoint(23*n, 36, 1500, {.forwards = false, .maxSpeed = 127}, false);
+			mWheelIntake.intake(0);
 			if(mMatchType == Far){
 				chassis.turnToHeading(360-135, 700, {.maxSpeed = 50}, false);
 			}
 			if(mMatchType == Close){
 				chassis.turnToHeading(135, 700, {.maxSpeed = 50}, false);
 			}
-			mClaw.autograb(2000);
-			chassis.moveToPoint(43*n, 17, 1500, {.maxSpeed = 50}, false);
-			pros::delay(500);
+			mWheelIntake.intake(1.f);
+			chassis.moveToPoint(40*n, 20, 1500, {.maxSpeed = 50}, false);
+			chassis.moveToPoint(45*n, 15, 1500, {.maxSpeed = 20}, false);
+			pros::delay(100);
 			mElevator.goToSetpoint(elevator_const::three);
+			mWheelIntake.intake(wheel_intake_const::idle_power);
 			if(mMatchType == Far){
 				chassis.turnToHeading(360-270, 700, {.maxSpeed = 50}, false);
 			}
 			if(mMatchType == Close){
 				chassis.turnToHeading(270, 700, {.maxSpeed = 50}, false);
 			}
-			chassis.moveToPoint(21*n, 13, 1500, {.maxSpeed = 40}, false);
+			chassis.moveToPoint(21*n, 14, 1500, {.maxSpeed = 40}, false);
 			mElevator.goToSetpoint(elevator_const::two);
 			pros::delay(400);
 			mElevator.run(0);
-			mClaw.activate(true);
-			pros::delay(100);
+			mWheelIntake.intake(-0.5f);
+			pros::delay(300);
 
 			//Escape!!!
-			chassis.moveToPoint(45*n, 5, 200, {.forwards = false, .maxSpeed = 127}, true);
+			chassis.moveToPoint(45*n, 5, 200, {.forwards = false, .maxSpeed = 127}, false);
+			mWheelIntake.intake(0);
 		}	
 		if(mMatchType == Close2pin || mMatchType == Far2pin){
-			chassis.moveToPoint(3*n, 10, 1600, {.forwards = false, .maxSpeed = 127}, false);
+			chassis.moveToPoint(3*n, 12, 1600, {.forwards = false, .maxSpeed = 127}, false);
 
 			mElevator.goToSetpoint(elevator_const::grab);
 			if(mMatchType == Far2pin){
@@ -392,10 +378,11 @@ void autonomous() {
 			if(mMatchType == Close2pin){
 				chassis.turnToHeading(110, 700, {.maxSpeed = 50}, false);
 			}
+			mWheelIntake.intake(1);
 			chassis.moveToPoint(20.5*n, -6, 1500, {.maxSpeed = 60}, false);
 			chassis.moveToPoint(23*n, -8, 300, {.maxSpeed = 80}, false);
-			mClaw.activate(false);
 			pros::delay(200);
+			mWheelIntake.intake(wheel_intake_const::idle_power);
 			mElevator.goToSetpoint(elevator_const::two);
 			chassis.moveToPoint(5*n, 0, 1000, {.forwards = false, .maxSpeed = 80}, false);
 			if(mMatchType == Far2pin){
@@ -404,13 +391,18 @@ void autonomous() {
 			if(mMatchType == Close2pin){
 				chassis.turnToHeading(50, 700, {.maxSpeed = 50}, false);
 			}
-			chassis.moveToPoint(8.5*n, 8, 1000, {.maxSpeed = 80}, false);
+			chassis.moveToPoint(13*n, 8.5, 1000, {.maxSpeed = 50}, false);
 			mElevator.goToSetpoint(elevator_const::grab);
 			pros::delay(200);
-			mClaw.activate(true);
+			mWheelIntake.intake(-1);
 			pros::delay(100);
-
-			mElevator.run(0);
+			// if(mMatchType == Close2pin){
+			// 	chassis.turnToHeading(0, 700, {.maxSpeed = 50}, false);
+			// }
+			// chassis.tank(-1,-1);
+			// pros::delay(200);
+			// chassis.tank(0,0);
+			// mElevator.run(0);
 			// //place
 			// chassis.moveToPoint(12.5*n, 14, 1000, {.maxSpeed = 80}, true);
 			// pros::delay(800);
@@ -423,11 +415,11 @@ void autonomous() {
 		}
  
 		elevator_task.remove();
-		claw_task.remove();
+		//claw_task.remove();
 	}
 	if(mType == Test){
 		pros::Task elevator_task(elevator_task_fn, nullptr, "Elevator Task");
-		pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
+		//pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
 		
 		mToggle.movePositionRelative(650, 600);
 		pros::delay(4000);
@@ -437,7 +429,7 @@ void autonomous() {
 		// chassis.moveToPoint(0, 30, 4000, {.maxSpeed = 50}, true);
 		
 		elevator_task.remove();
-		claw_task.remove();
+		//claw_task.remove();
 	}
 }
 
@@ -462,10 +454,11 @@ void opcontrol() {
 	bool mUpLateState = false;
 	bool mDownLateState = false;
 	bool mToggleLateState = false;
+	bool mIdleIntake = false;
 
 
 	pros::Task elevator_task(elevator_task_fn, nullptr, "Elevator Task");
-	pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
+	//pros::Task claw_task(claw_task_fn, nullptr, "Claw Task");
 
 	while (true) {
 		//pros::lcd::set_text(0, "Get Distance: " + std::to_string(interpolator(claw_const::interpolation_window)));
@@ -486,18 +479,13 @@ void opcontrol() {
         // move the robot
         chassis.arcade(leftY, rightX, false, 0.75); //0 to prioritize throttle, 1 to prioritize turning, 0.5 is default
 
-		// Claw Control
-		if(controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)){
-			mClaw.toggle();
-		}
-
 		// Manual Elevator Control
 		if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)){
 			mElevator.run(1.f);
 			mUpLateState = true;
 		}
 		if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)){
-			mElevator.run(-1.f);
+			mElevator.run(-0.6f);
 			mDownLateState = true;
 		}
 		if(!controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1) && mUpLateState){
@@ -509,17 +497,33 @@ void opcontrol() {
 			mDownLateState = false;
 		}
 
-		// Go to Bottom
+		// Wheel Intake Control
 		if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)){
+			mWheelIntake.intake(1.f);
+			mIdleIntake = true;
+		}
+		else if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2)){
+			mWheelIntake.intake(-1.f);
+			mIdleIntake = false;
+		}
+		else if(mIdleIntake){
+			mWheelIntake.intake(wheel_intake_const::idle_power);
+		}
+		else{
+			mWheelIntake.intake(0);
+		}
+
+		// Go to Bottom
+		if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN)){
 			mElevator.goToPosition(elevator_const::grab);
 		}
 		
 		// Toggle
-		if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2)){
+		if(controller.get_digital(pros::E_CONTROLLER_DIGITAL_B)){
 			mToggle.run(-1); 
 			mToggleLateState = true;
 		}
-		if(!controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2) && mToggleLateState){
+		if(!controller.get_digital(pros::E_CONTROLLER_DIGITAL_B) && mToggleLateState){
 			mToggle.run(0);
 			mToggleLateState = false;
 		}
@@ -528,5 +532,5 @@ void opcontrol() {
 	}
 
 	elevator_task.remove();
-	claw_task.remove();
+	//claw_task.remove();
 }

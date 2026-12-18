@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "Close",
+    "project_name": "Close2Pin",
     "target": "v5",
     "templates": {
       "LemLib": {
@@ -636,7 +636,7 @@
     },
     "upload_options": {
       "icon": "clawbot",
-      "slot": 2
+      "slot": 6
     },
     "use_early_access": false
   }

@@ -14,7 +14,7 @@ namespace TroLib{
             automatic
         };
 
-        elevator(std::uint8_t left_port, std::uint8_t right_port, std::uint8_t third_port);
+        elevator(std::uint8_t left_port, std::uint8_t right_port);
         void update();
 
         void run(float power);
@@ -34,7 +34,6 @@ namespace TroLib{
     private:
         pros::Motor elevatorMotorLeft;
         pros::Motor elevatorMotorRight;
-        pros::Motor elevatorMotorThird;
         
         TroLib::averageOverTime mManualSlewRateLimiter;
 

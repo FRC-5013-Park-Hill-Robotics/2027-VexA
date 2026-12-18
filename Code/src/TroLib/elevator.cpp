@@ -4,10 +4,9 @@
 
 using namespace TroLib;
 
-elevator::elevator(std::uint8_t left_port, std::uint8_t right_port, std::uint8_t third_port)
+elevator::elevator(std::uint8_t left_port, std::uint8_t right_port)
 : elevatorMotorLeft(left_port, elevator_const::gearset, elevator_const::units)
 , elevatorMotorRight(right_port, elevator_const::gearset, elevator_const::units)
-, elevatorMotorThird(third_port, elevator_const::gearset, elevator_const::units)
 , mMode(manual)
 , mManualTargetSpeed(0)
 , mCurrentPosition(0)
@@ -18,11 +17,8 @@ elevator::elevator(std::uint8_t left_port, std::uint8_t right_port, std::uint8_t
 {
     elevatorMotorLeft.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
     elevatorMotorRight.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
-    elevatorMotorThird.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
-
     elevatorMotorLeft.set_reversed(false);
     elevatorMotorRight.set_reversed(true);
-    elevatorMotorThird.set_reversed(true);
 
     mPID.setOutputLimits(-1, 1); // Never more that 100% power
 }
@@ -40,7 +36,6 @@ void elevator::update()
         if(std::abs(error) < elevator_const::position_tolerance){ 
             elevatorMotorLeft.move_velocity(0);
             elevatorMotorRight.move_velocity(0);
-            elevatorMotorThird.move_velocity(0);
         } else {
             output = mPID.getOutput(mCurrentPosition, mTargetPosition); // Assuming update is called every 20ms
             if(output < 0){
@@ -48,7 +43,6 @@ void elevator::update()
             }
             elevatorMotorLeft.move_velocity(output * elevator_const::speed);
             elevatorMotorRight.move_velocity(output * elevator_const::speed);
-            elevatorMotorThird.move_velocity(output * elevator_const::speed);
         }
     }
     if(mMode == manual){
@@ -56,7 +50,6 @@ void elevator::update()
         output = mManualTargetSpeed; //mManualSlewRateLimiter.getAverage(time);
         elevatorMotorLeft.move_velocity(output * elevator_const::speed);
         elevatorMotorRight.move_velocity(output * elevator_const::speed);
-        elevatorMotorThird.move_velocity(output * elevator_const::speed);
     }
     else{
         mManualSlewRateLimiter.addMeasurement(0, time);
